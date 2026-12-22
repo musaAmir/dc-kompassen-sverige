@@ -1,6 +1,6 @@
 // Källor, projekt, frågor och antaganden. Ändra här när underlaget uppdateras.
-// Lägg in länken till er enkät mellan citattecknen, så visas den i återkopplingsrutan.
-const ENKAT_URL = '';
+// Publik respondentlänk. Svaren och redigeringsvyn hanteras i ett privat Google Kalkylark.
+const ENKAT_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfVFFgXujdkSnK15jOiFWI_zAyRhMxuYpz2Sdu9hEVP6x1xmA/viewform';
 
 const KALLOR = [
   { id:'svk', namn:'Kapacitetskarta Transmissionsnät', av:'Svenska kraftnät', datum:'uppdaterad 2026-12-11', url:'https://experience.arcgis.com/experience/c7d86f31bcb347ca98e1f628d2202480/page/Uttag',

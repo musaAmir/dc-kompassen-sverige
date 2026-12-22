@@ -20,7 +20,7 @@ Klickbar prototyp för KTH-kursen AL1504, grupp I1. Den hjälper kommunala handl
 
 ## Filer
 
-- `assets/content.js`: källor, projekt, frågor och vikter. Här lägger ni även in enkätlänken (`ENKAT_URL`).
+- `assets/content.js`: källor, projekt, frågor och vikter samt den publika enkätlänken (`ENKAT_URL`).
 - `assets/data.js`: statistik per kommun och kapacitet per län, hämtad 2026-12-22.
 - `assets/kommuner.js`: förenklade kommungränser.
 - `assets/app.js` och `assets/app.css`: funktioner och utseende.
@@ -28,6 +28,10 @@ Klickbar prototyp för KTH-kursen AL1504, grupp I1. Den hjälper kommunala handl
 ## Begränsningar
 
 Kapaciteten gäller stamnätet för hela länet, inte en enskild plats. Gränserna i indexet är gruppens egna val. Beräkningarna är storleksordningar. Hela metoden finns under Källor och metod i verktyget.
+
+## Återkoppling
+
+Knappen **Lämna återkoppling** öppnar ett inbäddat Google Formulär om användartestet och beslutsstödets faktorer, data och genomförbarhet. Mottagaren kan även öppna formuläret i en ny flik. Svar sparas av Google Formulär i ett privat, länkat kalkylark under projektgruppens formulärägares konto. Formuläret samlar inte in e-postadresser.
 
 ## Licenser
 

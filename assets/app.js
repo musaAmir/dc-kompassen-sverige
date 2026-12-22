@@ -259,7 +259,7 @@ function ritaKallor(){
   <li>Årsvärden döljer skillnader mellan sommar och vinter.</li>
   <li>Buller, landskapsbild, jordbruksmark, elpris och jobb finns inte i indexet. De tas upp som frågor i beslutsunderlaget.</li></ul></div>
   <div class="sek text"><h3>Verktygets egna effekter</h3><ul>
-  <li>Direkt effekt: liten elanvändning för en webbplats utan server och utan spårning.</li>
+  <li>Direkt effekt: elanvändning för den statiska webbplatsen samt den externa formulärtjänsten vid återkoppling.</li>
   <li>Möjlig indirekt effekt: kommunen ställer krav på spillvärme och nät tidigare.</li>
   <li>Risk på systemnivå: om det blir lättare att hitta platser kan fler datacenter byggas, så att den totala elanvändningen ökar.</li>
   <li>Målkonflikt: digital infrastruktur (mål 9) kan stå mot tillgång till el för andra (mål 7) och mot naturvård (mål 15).</li></ul></div>
@@ -269,12 +269,25 @@ function ritaKallor(){
 
 /* ---------- Återkoppling ---------- */
 function oppnaFb(){
-  $('#fb').innerHTML=`<h2>Hjälp oss förbättra verktyget</h2><p style="margin-top:10px"><b>Prova först detta, det tar några minuter:</b></p><ol><li>Sök upp din kommun på kartan.</li><li>Öppna Prova ett projekt och ställ in 150 MW.</li><li>Byt mellan att ta till vara spillvärmen och att inte göra det.</li><li>Öppna Beslutsunderlag och se om någon fråga saknas.</li></ol>
+  const dialog=$('#fb');
+  if(ENKAT_URL){
+    if(!dialog.querySelector('iframe')){
+      const embed=new URL(ENKAT_URL);
+      embed.searchParams.set('embedded','true');
+      dialog.classList.add('feedback-dialog');
+      dialog.innerHTML=`<div class="feedback-header"><div><h2 id="fb-title">Hjälp oss förbättra verktyget</h2><p class="small">Svara direkt här. Dina svar skickas till kursprojektets enkät och redovisas utan namn.</p></div><form method="dialog"><button class="btn quiet">Stäng</button></form></div>
+      <iframe class="feedback-frame" title="Enkät om DC-Kompassen" src="${esc(embed.href)}" referrerpolicy="no-referrer"></iframe>
+      <p class="small">Om formuläret inte laddas kan du <a href="${esc(ENKAT_URL)}" target="_blank" rel="noopener noreferrer">öppna enkäten i en ny flik</a>.</p>`;
+    }
+    dialog.showModal();
+    return;
+  }
+  dialog.innerHTML=`<h2 id="fb-title">Hjälp oss förbättra verktyget</h2><p style="margin-top:10px"><b>Prova först detta, det tar några minuter:</b></p><ol><li>Sök upp din kommun på kartan.</li><li>Öppna Prova ett projekt och ställ in 150 MW.</li><li>Byt mellan att ta till vara spillvärmen och att inte göra det.</li><li>Öppna Beslutsunderlag och se om någon fråga saknas.</li></ol>
   <form method="dialog"><div><label class="lab" for="fb-roll">Din yrkesroll</label><input type="text" id="fb-roll" style="width:100%"></div>
   ${[['plus','Vad fungerade bra?'],['minus','Vad fungerade inte, eller var svårt att förstå?'],['fraga','Vilka frågor väcktes, och vilken information saknas?'],['ide','Vad behöver ändras för att du skulle använda det i ditt arbete?']].map(([i,t])=>`<div><label class="lab" for="fb-${i}">${t}</label><textarea id="fb-${i}"></textarea></div>`).join('')}
   <p class="small">Inget skickas från sidan. Kopiera svaren och klistra in dem i ett mejl till gruppen. Skriv inte ditt namn.</p>
-  <div class="btns" style="margin-top:0"><button class="btn" type="button" id="fb-kop">Kopiera svaren</button>${ENKAT_URL?`<a class="btn quiet" href="${ENKAT_URL}" target="_blank" rel="noopener">Öppna enkäten</a>`:''}<button class="btn quiet">Stäng</button></div></form>`;
-  $('#fb').showModal();
+  <div class="btns" style="margin-top:0"><button class="btn" type="button" id="fb-kop">Kopiera svaren</button><button class="btn quiet">Stäng</button></div></form>`;
+  dialog.showModal();
 }
 
 /* ---------- Gemensamt ---------- */
