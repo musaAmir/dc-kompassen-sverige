@@ -1,14 +1,38 @@
 # DC-Kompassen Sverige
 
-Klickbar konceptprototyp för KTH-kursen AL1504, grupp I1. Jämför exempelplatser med ett viktat lämplighetsindex och prova ett datacenterscenario med olika effektbehov och val för kylning, spillvärme och flexibilitet.
+Klickbar prototyp för KTH-kursen AL1504, grupp I1. Den hjälper kommunala handläggare med den första genomgången av en datacenterförfrågan.
 
-## Öppna prototypen
+- Version 2: [startsidan](https://musaamir.github.io/dc-kompassen-sverige/)
+- Version 1: [v1/index.html](v1/index.html), sparad oförändrad så att båda versionerna kan visas i rapporten
 
-Öppna [DC-Kompassen på GitHub Pages](https://musaamir.github.io/dc-kompassen-sverige/) eller öppna `index.html` lokalt med mappen `assets/` bredvid. Prototypen har inga byggsteg. Baskartan, Leaflet och exempeldata läses från projektfilerna.
+Öppna `index.html` direkt i webbläsaren. Det behövs ingen installation och inga byggsteg.
 
-Kartan visar alla 21 län. Platsindex och simuleringar bygger på exempelvärden för prototypens platser. Knappen **Dela vy** sparar vald flik, plats, viktning och inställningar för simuleringen i länken.
+## Vad som är nytt i version 2
 
-## Kartdata och licenser
+| Version 1 | Version 2 |
+|---|---|
+| 12 platser | Alla 290 kommuner |
+| Påhittade exempelvärden för nät och värme | Uppgifter från Svenska kraftnät, SCB och Energimyndigheten |
+| Verktyget rekommenderar eller avråder | Verktyget visar hinder och frågor, kommunen beslutar |
+| Inga källhänvisningar vid siffrorna | Klickbar källa vid uppgifterna och en källista med begränsningar |
+| Ingen plats för svar som saknas | Beslutsunderlag med frågor, ansvarig, status och utskrift |
+| Jämförelse av 12 platser | Upp till fyra kommuner sida vid sida, hela listan som CSV |
 
-- Översiktligt förenklade länsgränser från [SCB:s digitala gränser](https://www.scb.se/hitta-statistik/regional-statistik-och-kartor/regionala-indelningar/digitala-granser/) (CC0), omprojicerade från SWEREF 99 TM till WGS 84.
-- Leaflet 1.9.4 finns i `assets/leaflet/` med [sin licens](assets/leaflet/LICENSE).
+## Filer
+
+- `assets/content.js`: källor, projekt, frågor och vikter. Här lägger ni även in enkätlänken (`ENKAT_URL`).
+- `assets/data.js`: statistik per kommun och kapacitet per län, hämtad 2026-12-22.
+- `assets/kommuner.js`: förenklade kommungränser.
+- `assets/app.js` och `assets/app.css`: funktioner och utseende.
+
+## Begränsningar
+
+Kapaciteten gäller stamnätet för hela länet, inte en enskild plats. Gränserna i indexet är gruppens egna val. Beräkningarna är storleksordningar. Hela metoden finns under Källor och metod i verktyget.
+
+## Licenser
+
+- Leaflet 1.9.4: [licens](assets/leaflet/LICENSE)
+- Schibsted Grotesk: [SIL Open Font License](assets/fonts/LICENSE)
+- Gränser från SCB: CC0
+- Elområdesgränser: bearbetade från [entsoe-py](https://github.com/EnergieID/entsoe-py), MIT-licens
+- Projektuppgifter: [DataCenterSweden](https://datacentersweden.se/), återanvänds med källangivelse
