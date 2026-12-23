@@ -9,7 +9,7 @@ const KALLOR = [
     not:'Paus för nya besked om uttag på 50 MW eller mer, till och med 30 juni 2027. Undantag kan ges till projekt som skapar förutsättningar för motsvarande ny elproduktion i samma område.' },
   { id:'energi', namn:'Slutanvändning (MWh) efter län och kommun, förbrukarkategori och bränsletyp', av:'Energimyndigheten och SCB, tabell TAB3654', datum:'publicerad 2026-03-06, avser 2024', url:'https://www.scb.se/EN0203',
     not:'El och fjärrvärme per kommun. Där 2024 är sekretessbelagt visas senaste tillgängliga år, och året skrivs ut.' },
-  { id:'natur', namn:'Förvaltare av skyddad natur, antal och areal efter region', av:'SCB, tabell TAB3767, med landareal från TAB628', datum:'publicerad 2026-05-29, avser 2025', url:'https://www.statistikdatabasen.scb.se/',
+  { id:'natur', namn:'Förvaltare av skyddad natur, antal och areal efter region', av:'SCB, tabell TAB3767, med landareal från TAB628', datum:'publicerad 2026-05-29, avser 2025', url:'https://www.statistikdatabasen.scb.se/pxweb/sv/ssd/START__MI__MI0603__MI0603L/ForvaltareN/',
     not:'Landareal i nationalparker, naturreservat och naturvårdsområden delat med kommunens landareal. Natura 2000 och biotopskydd ingår inte. Måttet säger inget om en enskild tomt.' },
   { id:'folk', namn:'Befolkningsstatistik efter region', av:'SCB, tabell TAB6473', datum:'avser oktober 2026', url:'https://www.statistikdatabasen.scb.se/', not:'Folkmängd per kommun.' },
   { id:'vatten', namn:'Kommunala vattenuttag per typ av vatten, efter region', av:'SCB, tabell TAB4768', datum:'avser 2020', url:'https://www.statistikdatabasen.scb.se/',
@@ -42,7 +42,13 @@ const KALLOR = [
   { id:'svtf', namn:'Så används spillvärmen från superdatorerna i Falun', av:'SVT Nyheter Dalarna', datum:'2024', url:'https://www.svt.se/nyheter/lokalt/dalarna/sa-anvands-spillvarmen-fran-superdatorerna-i-falun', not:'Från gruppens rapport, hämtad 2026-11-09.' },
   { id:'sr', namn:'Microsofts nya serverhall slukar el innan den är färdig', av:'Sveriges Radio', datum:'2025', url:'https://www.sverigesradio.se/artikel/microsofts-nya-serverhall-slukar-el-innan-den-ar-fardig', not:'Från gruppens rapport, hämtad 2026-11-09.' },
   { id:'svd', namn:'Brödjätte ville expandera, stoppas av elbrist', av:'Svenska Dagbladet', datum:'2019', url:'https://www.svd.se/a/0nWe9G/brodjatte-ville-expandera-stoppas-av-elbrist', not:'Från gruppens rapport, hämtad 2026-11-09.' },
-  { id:'rir', namn:'Statliga insatser för att stimulera investeringar i datacenter', av:'Riksrevisionen', datum:'2022', url:'https://www.riksrevisionen.se/granskningar/granskningsrapporter/2022/statliga-insatser-for-att-stimulera-investeringar-i-datacenter.html', not:'Spillvärme från datacenter har låg temperatur och är svår att flytta långt. Från gruppens rapport, hämtad 2026-11-09.' }
+  { id:'rir', namn:'Statliga insatser för att stimulera investeringar i datacenter', av:'Riksrevisionen', datum:'2022', url:'https://www.riksrevisionen.se/granskningar/granskningsrapporter/2022/statliga-insatser-for-att-stimulera-investeringar-i-datacenter.html', not:'Spillvärme från datacenter har låg temperatur och är svår att flytta långt. Från gruppens rapport, hämtad 2026-11-09.' },
+  { id:'svk-metod', namn:'Kapacitetskarta transmissionsnätet', av:'Svenska kraftnät', datum:'2026', url:'https://www.svk.se/aktorsportalen/anslut-till-transmissionsnatet/kapacitetskarta-transmissionsnatet/',
+    not:'Kartan ger en länsvis indikation för stamnätet. Elnätsföretaget ansvarar för sin formella anslutningsprocess.' },
+  { id:'granser-planet', namn:'Earth beyond six of nine planetary boundaries', av:'Richardson m.fl., Science Advances via Stockholm Resilience Centre', datum:'2023', url:'https://www.stockholmresilience.org/publications/publications/2024-10-12-earth-beyond-six-of-nine-planetary-boundaries.html',
+    not:'Vetenskapligt ramverk för globala processer, däribland klimat, biosfärens integritet, förändrad markanvändning och förändringar i färskvatten.' },
+  { id:'iea-kyl', namn:'Powering Artificial Intelligence', av:'IEA', datum:'2026, s. 31', url:'https://www.iea.org/files/cd360a30-aaef-43cd-84e6-a125c3a0bc67/PoweringArtificialIntelligence.pdf#page=31',
+    not:'Kyltekniker kan innebära en avvägning mellan vattenförbrukning och energianvändning. Lokal vattenstress spelar roll.' }
 ];
 
 const DCSW = 'https://datacentersweden.se/sv/projects/';

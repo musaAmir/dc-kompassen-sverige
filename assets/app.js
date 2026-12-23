@@ -27,10 +27,32 @@ function betyg(k,id){
   if(id==='natur')return k.nat==null?null:4-steg(k.nat,[2,5,10,20]);
   const e=egen[k.k]?.[id]; return e==null||e===''?null:Number(e);
 }
-function index(k){
+function index(k,rader){
   let s=0,w=0,n=0;
-  FAKTORER.forEach((f,i)=>{const b=betyg(k,f.id);if(b!=null&&S.vikt[i]>0){s+=b*25*S.vikt[i];w+=S.vikt[i];n++}});
-  return {v:w?Math.round(s/w):null,n};
+  FAKTORER.forEach((f,i)=>{
+    const b=betyg(k,f.id), poang=b==null?null:b*25, vikt=S.vikt[i];
+    const bidrag=poang!=null&&vikt>0?poang*vikt:null;
+    if(bidrag!=null){s+=bidrag;w+=vikt;n++}
+    rader?.push({f,poang,vikt,bidrag});
+  });
+  return {v:w?Math.round(s/w):null,n,s,w};
+}
+const indexTackning=ix=>`Bygger på ${ix.n} av ${FAKTORER.length} faktorer.`;
+const indexNot='Saknade faktorer kan göra jämförelser osäkra.';
+const natNot='Andelen skyddad natur är ett grovt kommunmått. Platsens påverkan på naturen behöver bedömas separat.';
+const elNot='Länsvärdet ger en indikation för stamnätet. Fråga ansvarig nätägare om kapacitet i region- eller lokalnätet för den aktuella tomten.';
+function indexDetalj(ix,rader){
+  const raderHtml=rader.map(({f,poang,vikt,bidrag})=>{
+    const status=[poang==null?(f.egen?'Egen bedömning saknas':'Statistik saknas'):f.egen?'Egen bedömning':'',vikt===0?'Vikt 0':''].filter(Boolean).join(' · ');
+    return `<tr><th scope="row">${f.namn}${status?`<span class="small">${status}</span>`:''}</th>
+      <td>${poang??'–'}</td><td>${nf(vikt,2)}</td><td>${bidrag==null?'–':nf(bidrag,2)}</td></tr>`;
+  }).join('');
+  return `<table class="index-tabell" aria-label="Faktorernas bidrag till indexet">
+      <thead><tr><th scope="col">Faktor</th><th scope="col">Poäng</th><th scope="col">Vikt</th><th scope="col">Viktat bidrag</th></tr></thead>
+      <tbody>${raderHtml}</tbody>
+    </table>
+    <p class="index-formel"><b>Viktat medel</b><br>${ix.w?`${nf(ix.s,2)} ÷ ${nf(ix.w,2)} ≈ ${ix.v} av 100`:'Kan inte räknas. Summan av räknade vikter är 0.'}</p>
+    <p class="small">Viktat bidrag är poäng × vikt. Index delar summan av bidragen (täljaren) med summan av de räknade vikterna (nämnaren) och avrundar till heltal. Saknade poäng och faktorer med vikt 0 utelämnas.</p>`;
 }
 const idxText=v=>v==null?'Kan inte räknas':v>=70?'Goda förutsättningar i underlaget':v>=45?'Blandade förutsättningar':'Svåra förutsättningar i underlaget';
 
@@ -73,7 +95,8 @@ function ritaKarta(){
   const f=window.DCK_GEO.features.find(f=>f.properties.k===S.k);
   valt=L.geoJSON(f,{interactive:false,style:{fill:false,color:vars('--mark'),weight:3.5}}).addTo(map);
   const G=LAGER[S.lager];
-  $('#legend').innerHTML=`<b>${G.titel}${src(...G.s)}</b>${G.l.map((t,i)=>`<div><i style="background:${farg(i)}"></i>${t}</div>`).join('')}<div><i style="background:${farg(null)}"></i>uppgift saknas</div><div style="margin-top:6px"><i class="p"></i>datacenterprojekt${src('dcs')}</div><div class="small">Placerade i kommunen, inte på exakt adress. Streckad linje: elområde.</div>`;
+  const lagerNot={index:indexNot,grid:elNot,ko:'Ansökningar för hela länet och alla typer av elanvändning.',natur:natNot}[S.lager];
+  $('#legend').innerHTML=`<b>${G.titel}${src(...G.s)}</b>${G.l.map((t,i)=>`<div><i style="background:${farg(i)}"></i>${t}</div>`).join('')}<div><i style="background:${farg(null)}"></i>uppgift saknas</div><div style="margin-top:6px"><i class="p"></i>datacenterprojekt${src('dcs')}</div><div class="small">Placerade i kommunen, inte på exakt adress. Streckad linje: elområde.</div>${lagerNot?`<div class="small lager-not">${lagerNot}</div>`:''}`;
 }
 function valj(k,zoom){
   if(!KOM.has(k))return; S.k=k; $('#sok').value=KOM.get(k).n;
@@ -87,26 +110,31 @@ const stegHtml=b=>b==null?'<span class="small">Inte bedömt</span>':`<span class
 const natag=k=>k.own.length?k.own.map(o=>o[0]).join(', '):'uppgift saknas';
 const vaErSe=['Mycket svagt','Svagt','Medel','Gott','Mycket gott'];
 function ritaBlad(){
-  const k=KOM.get(S.k),l=lan(k),ix=index(k),kl=kapKlass(l.kap),pr=PROJEKT.filter(p=>p.k===k.k),fall=FALL[k.k];
+  const k=KOM.get(S.k),l=lan(k),rader=[],ix=index(k,rader),kl=kapKlass(l.kap),pr=PROJEKT.filter(p=>p.k===k.k),fall=FALL[k.k];
   const rad=(id,namn,s,varde,extra='')=>`<tr><td>${namn}${src(...s)}${extra?`<span class="small">${extra}</span>`:''}${id?stegHtml(betyg(k,id)):''}</td><td class="num">${varde}</td></tr>`;
-  const oppen=$('#vikter')?.open;
+  const oppen=$('#vikter')?.open, indexOppen=$('#index-detalj')?.open;
   $('#blad').innerHTML=`
   <div><h2>${esc(k.n)}</h2><p class="small">${esc(l.n)}. Elområde ${k.z.join(' och ')}${src('elomr')}. ${nf(k.pop)} invånare${src('folk')}.</p></div>
-  <div class="index"><strong class="num">${ix.v??'–'}</strong><b>${idxText(ix.v)}</b><span class="small">Index 0–100, bygger på ${ix.n} av 6 faktorer. En jämförelse, inte ett beslut.</span></div>
+  <div class="index"><strong class="num">${ix.v??'–'}</strong><b>${idxText(ix.v)}</b><span class="small">Index 0–100. <span id="index-tackning">${indexTackning(ix)}</span> För en första jämförelse. Indexet ger inget godkännande.</span></div>
+  <details id="index-detalj" ${indexOppen?'open':''}><summary>Så räknas indexet för ${esc(k.n)}</summary>
+    <div id="index-utrakning">${indexDetalj(ix,rader)}</div>
+    <p class="small">Vikterna och poänggränserna är gruppens preliminära val. De har ännu ingen vetenskaplig kalibrering. ${indexNot}</p>
+  </details>
   <div class="btns" style="margin-top:16px"><button class="btn" data-go="projekt">Prova ett projekt här</button><button class="btn quiet" data-jam="${k.k}">${S.jam.includes(k.k)?'Visa i jämförelsen':'Lägg till i jämförelse'}</button></div>
   ${fall?`<p class="note">${fall.t}${src(...fall.s)}</p>`:''}
   <div><h3>Det här vet vi</h3><table class="fakta"><tbody>
-    ${rad('grid','Kapacitet i stamnätet',['svk'],kl?kl[1]:'ej angivet','Indikativt för hela länet 2026')}
+    ${rad('grid','Kapacitet i stamnätet',['svk'],kl?kl[1]:'ej angivet','2026. '+elNot)}
     ${rad('ko','Ansökt effekt i kö',['svk'],nf(l.ans)+' MW',`Hela länet. Dessutom ${nf(l.res)} MW reserverat och ${nf(l.till)} MW tilldelat för 2027–2035`)}
     ${rad('varme','Fjärrvärme',['energi'],nf(k.fj)+' GWh',`Användning i kommunen ${k.fjy||''}`)}
-    ${rad('natur','Skyddad natur',['natur'],nf(k.nat,1)+' %','Andel av kommunens landyta 2025')}
+    ${rad('natur','Skyddad natur',['natur'],nf(k.nat,1)+' %','Andel av kommunens landyta 2025. '+natNot)}
     ${rad('','Elanvändning',['energi'],k.el==null?'sekretess':nf(k.el)+' GWh',k.ely?`Alla användare ${k.ely}`:'')}
     ${rad('','Elnätsföretag',['natagare'],'',esc(natag(k)))}
   </tbody></table></div>
-  <div><h3>Det här behöver kommunen bedöma själv</h3><p class="small" style="margin-bottom:10px">Här saknas jämförbar öppen statistik per kommun. Din bedömning räknas in i indexet och sparas bara i din webbläsare.</p>
+  <div><h3>Det här behöver kommunen bedöma själv</h3><p class="small" style="margin-bottom:10px">Här saknas jämförbar öppen statistik per kommun. Din bedömning räknas in när vikten är över 0 och sparas bara i din webbläsare.</p>
     <div class="egen">${FAKTORER.filter(f=>f.egen).map(f=>`<label>${f.namn}<select data-egen="${f.id}"><option value="">Inte bedömt</option>${vaErSe.map((t,i)=>`<option value="${i}" ${String(egen[k.k]?.[f.id]??'')===String(i)?'selected':''}>${t}</option>`).join('')}</select></label>`).join('')}</div></div>
   ${pr.length?`<div><h3>Datacenterprojekt i kommunen${src('dcs')}</h3><ul class="plain">${pr.map(p=>`<li><a href="${p.url}" target="_blank" rel="noopener"><b>${esc(p.namn)}</b></a><br>${esc(p.effekt)}. ${esc(p.status)}</li>`).join('')}</ul></div>`:''}
   <details id="vikter" ${oppen?'open':''}><summary>Ändra vad som är viktigast</summary>
+    <p class="small">Startvikterna är gruppens preliminära val. De har ännu ingen vetenskaplig kalibrering.</p>
     <div class="snabb" style="margin-bottom:14px">${Object.entries(PROFILER).map(([id,p])=>`<button type="button" data-profil="${id}" aria-pressed="${p.v.join()===S.vikt.join()}">${p.namn}</button>`).join('')}</div>
     <div class="vag">${FAKTORER.map((f,i)=>`<label>${f.namn}<output>${S.vikt[i]}</output><input type="range" min="0" max="100" step="5" value="${S.vikt[i]}" data-vikt="${i}"></label>`).join('')}</div>
   </details>`;
@@ -172,7 +200,7 @@ function ritaProjekt(form){
   document.querySelectorAll('[data-mw]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mw===p.mw));
   const k=KOM.get(S.k),r=rakna(k),c=kontroller(k,r);
   const rader=(t,s,xs,enh)=>{const m=Math.max(...xs.map(x=>x[1]||0));return `<div><dt>${t}${src(...s)}</dt>${xs.map(([n,v,dc])=>`<dd class="rad"><span>${n}</span><span class="bar"><i class="${dc?'dc':''}" style="width:${v&&m?Math.max(v/m*68,.4):0}%"></i><span class="num">${v==null?'uppgift saknas':(dc?'cirka '+caf(v):nf(v))+' '+enh}</span></span></dd>`).join('')}</div>`};
-  $('#resultat').innerHTML=`<div class="rubrik"><h2>${rubrik(c)}</h2><p class="lead">Ett datacenter på ${nf(p.mw)} MW i ${esc(k.n)}. Kommunen fattar beslutet, verktyget visar vad som behöver redas ut.</p></div>
+  $('#resultat').innerHTML=`<div class="rubrik"><h2>${rubrik(c)}</h2><p class="lead">Ett datacenter på ${nf(p.mw)} MW i ${esc(k.n)}. Simulatorn visar vad som behöver utredas och ger inget godkännande.</p><p class="lead">${elNot}${src('svk-metod')} ${natNot}${src('natur')}</p></div>
   ${kontrollHtml(c)}
   <div class="stor"><h3>Hur stort är det?</h3><dl class="stapel">
     ${rader('El per år',['energi','rise'],[['Datacentret',r.el,1],[`Hela ${esc(k.n)} ${k.ely||''}`,k.el],['Alla datacenter i Sverige 2022',3000]],'GWh')}
@@ -185,11 +213,12 @@ function ritaProjekt(form){
 /* ---------- Beslutsunderlag ---------- */
 const ST=['Saknas','Efterfrågad','Besvarad','Ej relevant'];
 function ritaUnderlag(){
-  const k=KOM.get(S.k),r=rakna(k),c=kontroller(k,r),A=svar[k.k]||{},p=S.p;
+  const k=KOM.get(S.k),r=rakna(k),c=kontroller(k,r),A=svar[k.k]||{},p=S.p,ix=index(k);
   const fr=FRAGOR.filter(f=>!f.om||f.om(r)),klar=fr.filter(f=>['2','3'].includes(A[f.id]?.s)).length;
   $('#underlag').innerHTML=`<h2>Beslutsunderlag för ${esc(k.n)}</h2>
   <p class="lead">Fyll i vad ni vet och vem som ska svara på resten. Skriv sedan ut sidan eller spara den som PDF. Svaren sparas bara i din webbläsare, så skriv inte in hemliga uppgifter på en delad dator.</p>
-  <dl class="nyckel"><div><dt>Projekt</dt><dd>${nf(p.mw)} MW</dd></div><div><dt>El per år</dt><dd>cirka ${caf(r.el)} GWh</dd></div><div><dt>Spillvärme som kan användas</dt><dd>cirka ${caf(r.varme)} GWh</dd></div><div><dt>Kylning</dt><dd>${p.kyl==='slutet'?'Slutet system':'Avdunstning'}</dd></div><div><dt>Index</dt><dd>${index(k).v??'–'} av 100</dd></div></dl>
+  <dl class="nyckel"><div><dt>Projekt</dt><dd>${nf(p.mw)} MW</dd></div><div><dt>El per år</dt><dd>cirka ${caf(r.el)} GWh</dd></div><div><dt>Spillvärme som kan användas</dt><dd>cirka ${caf(r.varme)} GWh</dd></div><div><dt>Kylning</dt><dd>${p.kyl==='slutet'?'Slutet system':'Avdunstning'}</dd></div><div><dt>Index</dt><dd>${ix.v==null?'Kan inte räknas':ix.v+' av 100'}</dd><dd class="small index-underlag">${indexTackning(ix)}</dd></div></dl>
+  <p class="small">${elNot}${src('svk-metod')} ${natNot}${src('natur')} Underlaget ger inget godkännande. ${indexNot}</p>
   <h3 style="margin:28px 0 10px">${rubrik(c)}</h3>${kontrollHtml(c)}
   <h3>Frågor att få svar på</h3><p class="num">${klar} av ${fr.length} klara</p><div class="prog noprint"><i style="width:${klar/fr.length*100}%"></i></div>
   ${fr.map(f=>`<div class="fraga"><div><b>${f.f}</b>${src(...(f.s||[]))}<p class="small">${f.varfor}</p><p class="small">Svarar: ${esc(f.vem.replace('{natagare}',k.own[0]?.[0]||'Lokala nätägaren'))}</p></div>
@@ -201,7 +230,7 @@ function ritaUnderlag(){
 const utanTaggar=h=>{const d=document.createElement('div');d.innerHTML=h;d.querySelectorAll('.src').forEach(b=>b.replaceWith(' ['+b.textContent+']'));return d.textContent.trim()};
 function underlagText(){
   const k=KOM.get(S.k),r=rakna(k),c=kontroller(k,r),A=svar[k.k]||{};
-  return [`Beslutsunderlag, ${k.n}, ${nf(S.p.mw)} MW`,`Skapat med DC-Kompassen (studentprototyp). Underlag hämtat 2026-12-22.`,'',rubrik(c),...c.map(x=>`${TAGG[x.typ]}: ${x.rubrik}. ${utanTaggar(x.text)}`),'','Frågor',
+  return [`Beslutsunderlag, ${k.n}, ${nf(S.p.mw)} MW`,`Skapat med DC-Kompassen (studentprototyp). Underlag hämtat 2026-12-22.`,`${elNot} ${natNot} Underlaget ger inget godkännande. ${indexNot}`,'',rubrik(c),...c.map(x=>`${TAGG[x.typ]}: ${x.rubrik}. ${utanTaggar(x.text)}`),'','Frågor',
    ...FRAGOR.filter(f=>!f.om||f.om(r)).map(f=>`${ST[A[f.id]?.s||0]}: ${f.f}${A[f.id]?.t?' Svar: '+A[f.id].t:''}`),'','Källor',...KALLOR.map((x,i)=>`[${i+1}] ${x.av}. ${x.namn}, ${x.datum}. ${x.url}`)].join('\n');
 }
 
@@ -211,6 +240,7 @@ function ritaJamfor(){
   const v=S.jam.map(x=>KOM.get(x)),p=S.p;
   const rad=(t,s,f)=>`<tr><th scope="row">${t}${src(...s)}</th>${v.map(k=>`<td>${f(k)}</td>`).join('')}</tr>`;
   $('#jamfor').innerHTML=`<h2>Jämför kommuner</h2><p class="lead">Välj upp till fyra kommuner. Projektraderna använder samma datacenter på ${nf(p.mw)} MW som du har valt under Prova ett projekt.</p>
+  <p class="lead">Kommunerna kan ha olika uppsättningar faktorer bakom poängen. ${indexNot} ${elNot}${src('svk-metod')} ${natNot}${src('natur')}</p>
   <div class="val-chips">${v.map(k=>`<span class="chip">${esc(k.n)}<button type="button" data-bort="${k.k}" aria-label="Ta bort ${esc(k.n)}">×</button></span>`).join('')}
   ${v.length<4?`<select id="lagg" aria-label="Lägg till kommun"><option value="">Lägg till kommun</option>${D.kommuner.filter(k=>!S.jam.includes(k.k)).map(k=>`<option value="${k.k}">${esc(k.n)}</option>`).join('')}</select>`:''}</div>
   ${v.length?`<div class="scroll"><table class="tab"><thead><tr><td></td>${v.map(k=>`<th scope="col"><button data-oppna="${k.k}">${esc(k.n)}</button></th>`).join('')}</tr></thead><tbody>
@@ -239,13 +269,22 @@ function ritaAlla(){
 function ritaKallor(){
   $('#kallor').innerHTML=`<h2>Källor och metod</h2><p class="lead">Siffran inom hakparentes i verktyget visar vilken källa en uppgift bygger på. Klicka på den för att se årtal och begränsningar.</p>
   <div class="sek text"><h3>Vad verktyget är till för</h3><p>DC-Kompassen hjälper kommunala handläggare att snabbt se vilka frågor en datacenterförfrågan väcker. Det ersätter inte besked från nätägare, miljöprövning eller detaljplan, och det godkänner eller avslår inget projekt.</p></div>
-  <div class="sek"><h3>Så räknas indexet</h3><p class="text" style="margin:6px 0 12px">Varje faktor får 0, 25, 50, 75 eller 100 poäng. Indexet är ett viktat medelvärde av de faktorer som har ett värde. Gränserna är gruppens egna val och behöver prövas med användare.</p>
+  <div class="sek"><h3>Så räknas indexet</h3><p class="text" style="margin:6px 0 12px">Varje faktor får 0, 25, 50, 75 eller 100 poäng. Indexet är ett viktat medelvärde av de faktorer som har en poäng (även 0) och en vikt över 0. En faktor som saknar poäng bidrar varken till poängsumman eller till summan av vikterna. Källorna ger underlag för fyra faktorer. De två övriga får poäng från användarens egen bedömning. Poänggränser, vikter och profiler är gruppens preliminära val. De har ännu ingen vetenskaplig kalibrering.</p>
   <div class="scroll"><table class="tab"><thead><tr><th>Faktor</th><th>0</th><th>25</th><th>50</th><th>75</th><th>100</th></tr></thead><tbody>
   <tr><td>Stamnät, län${src('svk')}</td><td>under 50 MW</td><td>50–149</td><td>150–299</td><td>300–499</td><td>minst 500 MW</td></tr>
   <tr><td>Ansökt effekt, län${src('svk')}</td><td>minst 3 000 MW</td><td>1 500–2 999</td><td>750–1 499</td><td>250–749</td><td>under 250 MW</td></tr>
   <tr><td>Fjärrvärme${src('energi')}</td><td>under 50 GWh</td><td>50–199</td><td>200–499</td><td>500–999</td><td>minst 1 000 GWh</td></tr>
   <tr><td>Skyddad natur${src('natur')}</td><td>minst 20 %</td><td>10–19,9</td><td>5–9,9</td><td>2–4,9</td><td>under 2 %</td></tr>
-  <tr><td>Vatten och lokala förhållanden</td><td colspan="5">Kommunens egen bedömning. Räknas inte förrän den är ifylld.</td></tr></tbody></table></div></div>
+  <tr><td>Vatten och lokala förhållanden</td><td colspan="5">Egen bedömning. Räknas när den är ifylld och vikten är över 0.</td></tr></tbody></table></div></div>
+  <div class="sek text"><h3>Planetära gränser och målkonflikter</h3>
+  <p>Planetära gränser beskriver processer i jordsystemet. De sätter prototypens mark-, el- och vattenfrågor i ett globalt sammanhang. De lokala indikatorerna mäter varken avståndet till en planetär gräns eller projektets miljöpåverkan.${src('granser-planet')}</p>
+  <ul>
+    <li><b>Stamnät och ansökt effekt.</b> Länsuppgifterna belyser konkurrens om nätet. Kopplingen till klimatgränsen är indirekt. Utsläppen beror bland annat på hur elen produceras. Ett datacenter kan behöva kapacitet som även andra verksamheter efterfrågar.${src('svk-metod','co2')}</li>
+    <li><b>Spillvärme.</b> Kommunens fjärrvärmeanvändning används som en uppskattning av möjlig efterfrågan. Återvinning kan ersätta annan värmeproduktion. Klimatnyttan beror på vad som ersätts och vilken el som behövs till värmepumpar.${src('energi','rir','co2')}</li>
+    <li><b>Skyddad natur.</b> Biologisk mångfald och förändrad markanvändning motiverar att markfrågan finns med. Modellen ger högre poäng vid mindre skyddad andel. Det är ett antagande om möjligheten att hitta mark. ${natNot}${src('natur','granser-planet')}</li>
+    <li><b>Vattentillgång.</b> Kylning kan konkurrera med andra vattenbehov, vilket knyter faktorn till färskvattengränsen. Vissa kylsystem sparar vatten till priset av högre elanvändning. Vattenpoängen är en egen lokal bedömning.${src('granser-planet','iea-kyl')}</li>
+    <li><b>Lokal acceptans och infrastruktur.</b> Det egna omdömet fångar lokala avvägningar mellan etableringsnytta, infrastrukturbehov och de som berörs. Gruppen har valt att ta med faktorn som en fråga om genomförbarhet.</li>
+  </ul></div>
   <div class="sek text"><h3>Så räknas ett projekt</h3><ul>
   <li>El per år: effekt × 8 760 timmar × genomsnittlig belastning.</li>
   <li>IT-el: el per år delat med PUE.</li>
@@ -254,7 +293,9 @@ function ritaKallor(){
   <li>Klimat: el × 59 g CO2e per kWh. Ersatt fjärrvärme × 55 g per kWh${src('co2')}.</li>
   <li>Antagna startvärden: 80 procents belastning, PUE 1,2 och att hälften av fjärrvärmen kan ersättas.</li></ul></div>
   <div class="sek text"><h3>Vad siffrorna inte kan visa</h3><ul>
-  <li>Kapaciteten gäller hela län och bara stamnätet. Två kommuner i samma län får därför samma värde.</li>
+  <li>${elNot}${src('svk-metod')} Två kommuner i samma län får samma värde.</li>
+  <li>${natNot}${src('natur')}</li>
+  <li>${indexNot} Samma antal räknade faktorer kan ändå innebära olika faktorer.</li>
   <li>Ansökt effekt gäller all elanvändning, inte bara datacenter.</li>
   <li>Årsvärden döljer skillnader mellan sommar och vinter.</li>
   <li>Buller, landskapsbild, jordbruksmark, elpris och jobb finns inte i indexet. De tas upp som frågor i beslutsunderlaget.</li></ul></div>
@@ -354,7 +395,12 @@ document.addEventListener('input',e=>{
   if(d.p){S.p[d.p]=+t.value;ritaProjekt();ritaUnderlag();ritaJamfor()}
   else if(t.id==='p-svar'){S.p.svar=t.value===''||+t.value<0?'':+t.value;ritaProjekt();ritaUnderlag();ritaJamfor()}
   else if(d.vikt!=null){const n=[...S.vikt];n[d.vikt]=+t.value;if(!n.some((v,i)=>v>0&&!FAKTORER[i].egen)){t.value=S.vikt[d.vikt];toast('Minst en faktor med statistik behöver en vikt över noll');return}
-    S.vikt=n;t.parentNode.querySelector('output').textContent=t.value;const ix=index(KOM.get(S.k));$('.index strong').textContent=ix.v;$('.index b').textContent=idxText(ix.v);
+    S.vikt=n;t.parentNode.querySelector('output').textContent=t.value;
+    const rader=[],ix=index(KOM.get(S.k),rader);
+    $('.index strong').textContent=ix.v??'–';
+    $('.index b').textContent=idxText(ix.v);
+    $('#index-tackning').textContent=indexTackning(ix);
+    $('#index-utrakning').innerHTML=indexDetalj(ix,rader);
     document.querySelectorAll('[data-profil]').forEach(b=>b.setAttribute('aria-pressed',PROFILER[b.dataset.profil].v.join()===S.vikt.join()));uppdateraVikt()}
   else if(d.text){((svar[S.k]??={})[d.text]??={}).t=t.value;lagra.set('svar',svar)}
   else if(t.id==='filt'){S.filt=t.value;ritaAlla()}
